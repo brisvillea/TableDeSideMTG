@@ -1,0 +1,17 @@
+# IntelliJ IDEA
+.idea/workspace.xml
+.idea/shelf/
+.idea/httpRequests/
+.idea/queries/
+.idea/dataSources/
+.idea/dataSources.local.xml
+*.iml
+
+# Build output
+out/
+build/
+target/
+
+# OS
+.DS_Store
+Thumbs.db
