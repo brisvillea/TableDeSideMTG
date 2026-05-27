@@ -1,0 +1,244 @@
+<div class="app">
+
+  <!-- HEADER -->
+  <header>
+    <div class="header-top">
+      <h1>Sideboard Planner <span class="format-tag">Modern</span></h1>
+      <div class="header-actions">
+        <button class="btn-import" (click)="openImport()"> Importer une liste</button>
+        <button class="mode-toggle" [class]="svc.mode()" (click)="svc.toggleMode()">
+          @if (svc.mode() === 'play') { On the Play }
+          @else { On the Draw }
+        </button>
+        <button class="btn-dark" (click)="toggleDark()" [title]="darkMode() ? 'Mode clair' : 'Mode sombre'">
+          {{ darkMode() ? '☀️' : '🌙' }}
+        </button>
+      </div>
+    </div>
+    <p class="subtitle">
+      Sideboard : <strong [class.over]="svc.totalSideCards() > 15">{{ svc.totalSideCards() }}/15</strong>
+      &nbsp;·&nbsp;
+      <span class="mode-label" [class]="svc.mode()">
+        {{ svc.mode() === 'play' ? 'On the Play' : 'On the Draw' }}
+      </span>
+    </p>
+  </header>
+
+  <!-- FORMULAIRES -->
+  <section class="add-row">
+    <div class="add-form">
+      <span class="form-label in">Side IN</span>
+      <div class="autocomplete-wrapper">
+        <input #sideCardName placeholder="Rechercher une carte..."
+          (input)="onSideInput($event)"
+          (keydown.enter)="addSideCard(sideCardName, sideCardQty)"
+          (blur)="hideSideSuggestions()" autocomplete="off" />
+        @if (showSideSuggestions()) {
+          <ul class="suggestions">
+            @for (s of sideSuggestions(); track s) {
+              <li (mousedown)="selectSideSuggestion(s, sideCardName)">{{ s }}</li>
+            }
+          </ul>
+        }
+      </div>
+      <input #sideCardQty type="number" min="1" max="4" value="1" class="qty-input" />
+      <button (click)="addSideCard(sideCardName, sideCardQty)">+ Carte</button>
+    </div>
+
+    <div class="add-form">
+      <span class="form-label out">Main OUT</span>
+      <div class="autocomplete-wrapper">
+        <input #mainCardName placeholder="Rechercher une carte..."
+          (input)="onMainInput($event)"
+          (keydown.enter)="addMainCard(mainCardName, mainCardQty)"
+          (blur)="hideMainSuggestions()" autocomplete="off" />
+        @if (showMainSuggestions()) {
+          <ul class="suggestions">
+            @for (s of mainSuggestions(); track s) {
+              <li (mousedown)="selectMainSuggestion(s, mainCardName)">{{ s }}</li>
+            }
+          </ul>
+        }
+      </div>
+      <input #mainCardQty type="number" min="1" max="4" value="1" class="qty-input" />
+      <button class="btn-out" (click)="addMainCard(mainCardName, mainCardQty)">+ Carte</button>
+    </div>
+
+    <div class="add-form">
+      <span class="form-label mu">Matchup</span>
+      <input #muName placeholder="Nom du matchup" (keydown.enter)="addMatchup(muName)" />
+      <button class="btn-mu" (click)="addMatchup(muName)">+ Matchup</button>
+      <button class="btn-mu-import" (click)="openMatchupImport()">Importer</button>
+    </div>
+  </section>
+
+  <!-- TABLEAU (axes inversés : cartes = lignes, matchups = colonnes) -->
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <!-- Colonne fixe : nom de carte -->
+          <th class="card-name-col">Carte</th>
+          <th class="qty-col">Qté</th>
+
+          <!-- Une colonne par matchup -->
+          @for (mu of svc.matchups(); track mu.id) {
+            <th class="mu-col">
+              <div class="mu-header">
+                <span class="dot color-dot"
+                  [style.background]="svc.getColor(mu.colorIndex)"
+                  (click)="svc.cycleColor(mu.id)"
+                  title="Changer la couleur"></span>
+                <span class="mu-title" [title]="mu.name">{{ mu.name }}</span>
+                <button class="del-btn" (click)="svc.removeMatchup(mu.id)">×</button>
+              </div>
+            </th>
+          }
+        </tr>
+      </thead>
+
+      <tbody>
+        <!-- Section IN -->
+        @if (svc.sideCards().length > 0) {
+          <tr class="section-row">
+            <td colspan="2" class="section-label in-label">↓ IN — Sideboard</td>
+            @if (svc.matchups().length > 0) {
+              <td class="section-ext in-ext" [colSpan]="svc.matchups().length"></td>
+            }
+          </tr>
+          @for (card of svc.sideCards(); track card.name) {
+            <tr class="in-row">
+              <td class="card-name-cell in-name">
+                <span [title]="card.name">{{ card.name }}</span>
+                <button class="del-btn" (click)="svc.removeSideCard(card.name)">×</button>
+              </td>
+              <td class="qty-cell">×{{ card.quantity }}</td>
+              @for (mu of svc.matchups(); track mu.id) {
+                <td class="value-cell in-cell">
+                  <input type="number" min="0" [max]="card.quantity"
+                    [value]="svc.getIn(mu.id, card.name)"
+                    (change)="onInChange(mu.id, card.name, $event)" />
+                </td>
+              }
+            </tr>
+          }
+        }
+
+        <!-- Section OUT -->
+        @if (svc.mainCards().length > 0) {
+          <tr class="section-row">
+            <td colspan="2" class="section-label out-label">↑ OUT — Main deck</td>
+            @if (svc.matchups().length > 0) {
+              <td class="section-ext out-ext" [colSpan]="svc.matchups().length"></td>
+            }
+          </tr>
+          @for (card of svc.mainCards(); track card.name) {
+            <tr class="out-row">
+              <td class="card-name-cell out-name">
+                <span [title]="card.name">{{ card.name }}</span>
+                <button class="del-btn" (click)="svc.removeMainCard(card.name)">×</button>
+              </td>
+              <td class="qty-cell">×{{ card.quantity }}</td>
+              @for (mu of svc.matchups(); track mu.id) {
+                <td class="value-cell out-cell">
+                  <input type="number" min="0" [max]="card.quantity"
+                    [value]="svc.getOut(mu.id, card.name)"
+                    (change)="onOutChange(mu.id, card.name, $event)" />
+                </td>
+              }
+            </tr>
+          }
+        }
+
+        <!-- Ligne bilan IN/OUT par matchup -->
+        @if (svc.sideCards().length > 0 || svc.mainCards().length > 0) {
+          <tr class="balance-row">
+            <td colspan="2" class="balance-label">Balance ±</td>
+            @for (mu of svc.matchups(); track mu.id) {
+              <td class="balance-cell"
+                  [class.balanced]="inOutDiff(mu.id) === 0"
+                  [class.over]="inOutDiff(mu.id) > 0"
+                  [class.under]="inOutDiff(mu.id) < 0"
+                  [title]="'IN: ' + svc.totalIn(mu.id) + ' | OUT: ' + svc.totalOut(mu.id)">
+                {{ inOutDiff(mu.id) > 0 ? '+' : '' }}{{ inOutDiff(mu.id) || '—' }}
+              </td>
+            }
+          </tr>
+        }
+
+        <!-- Vide -->
+        @if (svc.sideCards().length === 0 && svc.mainCards().length === 0) {
+          <tr>
+            <td [colSpan]="2 + svc.matchups().length" class="empty">
+              Importe une liste ou ajoute des cartes pour commencer.
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="legend">
+    <span><span class="badge balanced">±0</span> Équilibré</span>
+    <span><span class="badge over">+N</span> Trop de IN</span>
+    <span><span class="badge under">−N</span> Pas assez de IN</span>
+    <span class="legend-sep">·</span>
+    <span class="legend-hint">Clique sur le point coloré d'un matchup pour changer sa couleur</span>
+  </div>
+</div>
+
+<!-- MODAL IMPORT MATCHUPS -->
+@if (showMatchupImportModal()) {
+  <div class="modal-overlay" (click)="closeMatchupImport()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>📋 Importer des matchups</h2>
+        <button class="modal-close" (click)="closeMatchupImport()">×</button>
+      </div>
+      <p class="modal-hint">
+        Un matchup par ligne. La couleur est grise par défaut — tu pourras la changer en cliquant sur le point coloré.
+      </p>
+      <textarea class="import-textarea"
+        placeholder="Burn&#10;Tron&#10;Murktide&#10;Living End&#10;Hammer Time"
+        [value]="matchupImportText()"
+        (input)="onMatchupImportInput($event)"
+        rows="10">
+      </textarea>
+      @if (matchupImportError()) {
+        <p class="import-error">⚠️ {{ matchupImportError() }}</p>
+      }
+      <div class="modal-footer">
+        <button class="btn-cancel" (click)="closeMatchupImport()">Annuler</button>
+        <button class="btn-confirm" (click)="importMatchups()">Importer</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- MODAL IMPORT LISTE -->
+@if (showImportModal()) {
+  <div class="modal-overlay" (click)="closeImport()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>📋 Importer une liste</h2>
+        <button class="modal-close" (click)="closeImport()">×</button>
+      </div>
+      <p class="modal-hint">
+        Colle ta liste au format MTGA/MTGO. Le sideboard doit commencer par la ligne <code>SIDEBOARD:</code>.
+      </p>
+      <textarea class="import-textarea"
+        placeholder="4 Lightning Bolt (M21) 150&#10;...&#10;&#10;SIDEBOARD:&#10;2 Surgical Extraction (NPH) 57"
+        [value]="importText()"
+        (input)="onImportInput($event)"
+        rows="16">
+      </textarea>
+      @if (importError()) {
+        <p class="import-error">⚠️ {{ importError() }}</p>
+      }
+      <div class="modal-footer">
+        <button class="btn-cancel" (click)="closeImport()">Annuler</button>
+        <button class="btn-confirm" (click)="importList()">Importer</button>
+      </div>
+    </div>
+  </div>
+}
