@@ -170,6 +170,22 @@ header {
   &:hover { background: var(--bg-header); }
 }
 
+.btn-pdf {
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border-md);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  &:hover { background: var(--bg-header); }
+}
+
 // ── FORMULAIRES ───────────────────────────────────────────────
 .add-row {
   display: flex;
@@ -666,4 +682,32 @@ table {
   .add-row { flex-direction: row; flex-wrap: wrap; }
 
   .add-form .autocomplete-wrapper { max-width: 220px; }
+}
+
+// ── IMPRESSION / PDF ──────────────────────────────────────────
+@media print {
+  .header-actions,
+  .add-row,
+  .del-btn,
+  .legend,
+  .dot.color-dot { display: none !important; }
+
+  body, .app { margin: 0; padding: 0; }
+
+  .table-wrapper { overflow: visible; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 10pt; }
+
+  th, td { border: 1px solid #999; padding: 4px 6px; }
+
+  input[type=number] {
+    border: none;
+    background: transparent;
+    text-align: center;
+    width: 100%;
+    -moz-appearance: textfield;
+    pointer-events: none;
+  }
+
+  @page { size: landscape; margin: 1cm; }
 }

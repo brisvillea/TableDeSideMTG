@@ -21,6 +21,10 @@ export class App implements OnInit, OnDestroy {
     document.body.classList.toggle('dark', this.darkMode());
   }
 
+  exportPdf() {
+    window.print();
+  }
+
   // Modal import liste
   showImportModal = signal(false);
   importText = signal('');
